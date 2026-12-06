@@ -306,8 +306,9 @@
           </div>
         </div>
 
-        <div class="key-box">
-          <label class="field-label" for="apiKeyInput">Gemini API anahtarın (ücretsiz)</label>
+        <details id="ownKey" class="key-box">
+          <summary class="field-label" style="cursor:pointer;margin:0;">Kendi Gemini anahtarınla kullan (isteğe bağlı)</summary>
+          <p class="hint" style="margin:8px 0;">Gerek yok, site anahtarsız çalışır. Yoğun saatlerde ücretsiz kota dolarsa kendi ücretsiz anahtarınla sınırsız devam edebilirsin.</p>
           <div class="row">
             <input id="apiKeyInput" type="password" placeholder="AIza..." autocomplete="off" />
             <button id="forgetKeyBtn" type="button" class="secondary small">Sil</button>
@@ -315,7 +316,7 @@
           <div id="keyStatus" class="key-status">
             Anahtarın yok mu? <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> adresinden ücretsiz al. Anahtar yalnızca bu tarayıcıda saklanır ve sadece Google'a gönderilir.
           </div>
-        </div>
+        </details>
 
         <button id="analyzeBtn" type="button" class="primary-btn">Dinle &amp; Not Çıkar</button>
 
@@ -349,7 +350,7 @@
         <div id="notebookPaper" class="notebook-paper">
           <div class="paper-empty">
             <strong>Henüz not çıkarılmadı</strong>
-            <span>Soldan bir YouTube linki, ses dosyası veya metin ver; Gemini anahtarını gir ve "Dinle &amp; Not Çıkar"a bas.</span>
+            <span>Soldan bir YouTube linki yapıştır (veya ses dosyası / metin ver) ve "Dinle &amp; Not Çıkar"a bas.</span>
           </div>
         </div>
       </section>
@@ -359,8 +360,8 @@
       <div class="card">
         <h2>Nasıl çalışır?</h2>
         <ol>
-          <li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>'dan ücretsiz Gemini API anahtarı al ve yukarıdaki kutuya yapıştır.</li>
-          <li>YouTube linki, ses dosyası ya da metin ver.</li>
+          <li>YouTube linkini yapıştır, ya da ses dosyası / metin ver.</li>
+          <li>"Dinle &amp; Not Çıkar"a bas. Üyelik veya anahtar gerekmez.</li>
           <li>Gemini içeriği dinler, ana fikirleri, önemli kavramları ve vurguları çıkarır.</li>
           <li>Notunu kopyala, Markdown olarak al veya PDF olarak yazdır.</li>
         </ol>
@@ -378,11 +379,11 @@
         <h2>Sık sorulanlar</h2>
         <details>
           <summary>Ücretli mi?</summary>
-          <p>Site ücretsiz. Gemini API'nin ücretsiz katmanı günlük kullanım için genelde yeterlidir; sınırlar Google tarafından belirlenir.</p>
+          <p>Evet, ücretsiz. Kötüye kullanımı önlemek için kişi başı saatlik bir sınır var. Yoğunlukta ortak kota dolarsa kendi ücretsiz Gemini anahtarınla devam edebilirsin.</p>
         </details>
         <details>
           <summary>Verilerim nereye gidiyor?</summary>
-          <p>Bizim bir sunucumuz yok. İçerik doğrudan tarayıcından Google'ın Gemini API'sine gider. Ayrıntılar <a href="gizlilik.html">Gizlilik</a> sayfasında.</p>
+          <p>İçerik, not çıkarılması için Google'ın Gemini API'sine iletilir; biz saklamayız. Ayrıntılar <a href="gizlilik.html">Gizlilik</a> sayfasında.</p>
         </details>
         <details>
           <summary>Notlar her zaman doğru mu?</summary>
@@ -494,6 +495,7 @@
     const MAX_AUDIO_BYTES = 18 * 1024 * 1024;
     const KEY_STORE = "sesnot_gemini_key";
     const MODELS = ["gemini-flash-latest", "gemini-2.5-flash"];
+    const SERVER_URL = "https://sesnot-api.kalkanbora24.workers.dev"; // Cloudflare Worker adresi
 
     let activeTab = "yt";
     let currentNote = null;
@@ -709,19 +711,22 @@ Alanlar: tag (2-4 kelimelik konu/kategori), title (not başlığı), overview (1
       const apiKey = apiKeyInput.value.trim();
       let parts;
 
+      const useServer = !apiKey && !!SERVER_URL;
+      if (!apiKey && !useServer) return needKey();
+      let req = { kind: activeTab, detail: detailLevel.value, lang: outputLang.value };
+
       if (activeTab === "yt") {
         const id = extractYouTubeId(ytInput.value.trim());
         if (!id) return showToast("Geçerli bir YouTube linki gir.");
-        if (!apiKey) return needKey();
-        parts = [{ fileData: { fileUri: "https://www.youtube.com/watch?v=" + id } }, { text: buildPrompt("video") }];
+        req.url = "https://www.youtube.com/watch?v=" + id;
+        parts = [{ fileData: { fileUri: req.url } }, { text: buildPrompt("video") }];
       } else if (activeTab === "audio") {
         if (!uploadedAudioFile) return showToast("Önce bir ses dosyası seç.");
-        if (!apiKey) return needKey();
       } else {
         const t = textInput.value.trim();
         if (t.length < 80) return showToast("Biraz daha uzun bir metin yapıştır (en az birkaç cümle).");
-        if (!apiKey) return needKey();
-        parts = [{ text: buildPrompt("text") + "\n\nMETİN:\n" + t.slice(0, 400000) }];
+        req.text = t.slice(0, 120000);
+        parts = [{ text: buildPrompt("text") + "\n\nMETİN:\n" + req.text }];
       }
 
       busy = true;
@@ -733,10 +738,11 @@ Alanlar: tag (2-4 kelimelik konu/kategori), title (not başlığı), overview (1
       try {
         if (activeTab === "audio") {
           const b64 = await fileToBase64(uploadedAudioFile);
-          parts = [{ inlineData: { mimeType: uploadedAudioFile.type || "audio/mpeg", data: b64 } }, { text: buildPrompt("audio") }];
+          req.audio = b64; req.mime = uploadedAudioFile.type || "audio/mpeg";
+          parts = [{ inlineData: { mimeType: req.mime, data: b64 } }, { text: buildPrompt("audio") }];
         }
         stage = 1; setStep(1);
-        const note = await callGemini(parts, apiKey);
+        const note = useServer ? await callServer(req) : await callGemini(parts, apiKey);
         stage = 2; setStep(2);
         if (!note || !Array.isArray(note.bullets) || !note.bullets.length) throw new Error("Gemini not çıkaramadı. Farklı bir kaynak dene.");
         renderNotebook(note, false);
@@ -750,6 +756,23 @@ Alanlar: tag (2-4 kelimelik konu/kategori), title (not başlığı), overview (1
         analyzeBtn.disabled = false;
         analyzeBtn.textContent = "Dinle & Not Çıkar";
       }
+    }
+
+    async function callServer(req) {
+      let res;
+      try {
+        res = await fetch(SERVER_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(req) });
+      } catch (e) {
+        throw new Error("Sunucuya bağlanılamadı. İnternetini kontrol edip tekrar dene.");
+      }
+      let data = {};
+      try { data = await res.json(); } catch (e) {}
+      if (res.ok && data.note) return data.note;
+      if (data.error === "QUOTA") {
+        $("ownKey").open = true;
+        throw new Error("Bugünkü ücretsiz kullanım doldu. Kendi ücretsiz Gemini anahtarınla hemen devam edebilirsin (aşağıdaki kutu).");
+      }
+      throw new Error(data.error || "Not çıkarılamadı. Tekrar dene.");
     }
 
     function needKey() {

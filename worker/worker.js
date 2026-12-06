@@ -4,7 +4,7 @@
 const ALLOWED_ORIGINS = [
   "https://borakalkan00.github.io"
 ];
-const MODELS = ["gemini-flash-latest", "gemini-2.5-flash"];
+const MODELS = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-flash-lite-latest"];
 const PER_IP_PER_HOUR = 6;          // bir kişinin saatte en fazla not sayısı
 const MAX_TEXT_CHARS = 120000;
 const MAX_AUDIO_B64 = 25 * 1024 * 1024; // ~18 MB ses
@@ -64,14 +64,23 @@ const SCHEMA = {
 
 async function callGemini(parts, key, isMedia) {
   let last = null;
-  for (const model of MODELS) {
-    const gen = { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0.3 };
-    if (isMedia) gen.mediaResolution = "MEDIA_RESOLUTION_LOW"; // videoda token (maliyet) düşürür
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({ contents: [{ parts }], generationConfig: gen })
-    });
+  const tries = [];
+  for (const model of MODELS) { tries.push([model, true]); tries.push([model, false]); }
+  for (const [model, strict] of tries) {
+    const gen = { responseMimeType: "application/json", temperature: 0.3 };
+    if (strict) gen.responseSchema = SCHEMA;
+    if (strict && isMedia) gen.mediaResolution = "MEDIA_RESOLUTION_LOW"; // videoda token (maliyet) düşürür
+    let res;
+    try {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({ contents: [{ parts }], generationConfig: gen })
+      });
+    } catch (e) {
+      last = { status: 599, msg: String(e), model };
+      continue;
+    }
     if (res.ok) {
       const data = await res.json();
       const cand = data.candidates && data.candidates[0];
@@ -85,16 +94,20 @@ async function callGemini(parts, key, isMedia) {
     }
     let msg = "";
     try { msg = ((await res.json()).error || {}).message || ""; } catch (e) {}
-    last = { status: res.status, msg };
-    if (res.status === 404) continue;
-    break;
+    last = { status: res.status, msg, model };
+    const lm = msg.toLowerCase();
+    // anahtar hatası veya video/uzunluk hatası: başka modeli denemenin anlamı yok
+    if ((res.status === 400 || res.status === 403) && (lm.includes("api key") || lm.includes("permission"))) break;
+    if (res.status === 400 && strict === false) break;
   }
   const m = (last.msg || "").toLowerCase();
-  if (last.status === 429) return { error: "QUOTA", status: 429 };
-  if (last.status >= 500) return { error: "Gemini şu an yoğun. Biraz sonra tekrar dene.", status: 503 };
-  if (m.includes("video") || m.includes("youtube") || m.includes("file")) return { error: "Bu video işlenemedi. Herkese açık olduğundan emin ol.", status: 400 };
-  if (m.includes("token")) return { error: "Video çok uzun. Daha kısa bir video dene.", status: 400 };
-  return { error: "Not çıkarılamadı (" + last.status + ").", status: 502 };
+  const info = " [" + last.model + " " + last.status + ": " + (last.msg || "").slice(0, 160) + "]";
+  if (last.status === 429) return { error: "QUOTA", detail: info, status: 429 };
+  if (m.includes("api key") || last.status === 403) return { error: "Sunucu anahtarı geçersiz." + info, status: 500 };
+  if (m.includes("token") && (m.includes("exceed") || m.includes("limit"))) return { error: "Video çok uzun. Daha kısa bir video dene.", status: 400 };
+  if (m.includes("video") || m.includes("youtube") || m.includes("file")) return { error: "Bu video işlenemedi. Herkese açık olduğundan emin ol." + info, status: 400 };
+  if (last.status >= 500) return { error: "Gemini şu an yoğun. Biraz sonra tekrar dene." + info, status: 503 };
+  return { error: "Not çıkarılamadı." + info, status: 502 };
 }
 
 export default {
