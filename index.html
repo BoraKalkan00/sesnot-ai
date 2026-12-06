@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SesNot AI — Videoyu Dinle, Defter Notuna Dönüştür</title>
+  <meta name="description" content="YouTube videosunu, ses kaydını veya ders transkriptini Gemini yapay zekâsıyla deftere yazılabilir, düzenli ders notlarına dönüştüren ücretsiz araç." />
   <style>
     :root {
       --bg: #0c0e13;
@@ -16,379 +17,150 @@
       --accent-hover: #4f46e5;
       --accent-soft: rgba(99, 102, 241, 0.14);
       --success: #10b981;
-      --warning: #f59e0b;
+      --danger: #f87171;
       --paper: #fcfbf7;
       --paper-ink: #1e2430;
       --paper-line: rgba(30, 36, 48, 0.09);
       --margin-line: rgba(239, 68, 68, 0.28);
       --radius: 16px;
+      --ad-bottom-h: 0px;
     }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       background: radial-gradient(circle at top right, rgba(99, 102, 241, 0.12), transparent 40%),
                   radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.07), transparent 40%),
                   var(--bg);
+      background-attachment: fixed;
       color: var(--text);
       min-height: 100vh;
       line-height: 1.6;
-      padding: 24px 16px 64px;
+      padding: 24px 16px calc(40px + var(--ad-bottom-h));
     }
-
-    .container {
-      max-width: 1120px;
-      margin: 0 auto;
-    }
+    a { color: #a5b4fc; }
+    .container { max-width: 1120px; margin: 0 auto; }
 
     header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 28px;
-      padding-bottom: 18px;
-      border-bottom: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 16px; margin-bottom: 28px; padding-bottom: 18px; border-bottom: 1px solid var(--border);
     }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
+    .brand { display: flex; align-items: center; gap: 12px; }
     .logo {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
+      width: 42px; height: 42px; border-radius: 12px;
       background: linear-gradient(135deg, var(--accent), #8b5cf6);
-      display: grid;
-      place-items: center;
-      font-weight: 800;
-      font-size: 18px;
-      color: #fff;
+      display: grid; place-items: center; font-weight: 800; font-size: 18px; color: #fff;
       box-shadow: 0 8px 24px rgba(99, 102, 241, 0.35);
     }
-
-    .brand h1 {
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-
-    .brand p {
-      font-size: 13px;
-      color: var(--muted);
-    }
-
+    .brand h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand p { font-size: 13px; color: var(--muted); }
     .badge {
-      font-size: 12px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      color: #a5b4fc;
-      border: 1px solid rgba(99, 102, 241, 0.28);
-      font-weight: 500;
+      font-size: 12px; padding: 6px 12px; border-radius: 999px; background: var(--accent-soft);
+      color: #a5b4fc; border: 1px solid rgba(99, 102, 241, 0.28); font-weight: 500;
     }
 
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr 1.15fr;
-      gap: 24px;
-      align-items: start;
-    }
-
-    @media (max-width: 900px) {
-      .grid {
-        grid-template-columns: 1fr;
-      }
-    }
+    .grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 24px; align-items: start; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
 
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 22px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 22px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28); min-width: 0;
     }
+    .card-title { font-size: 15px; font-weight: 600; margin-bottom: 14px; }
 
-    .card-title {
-      font-size: 15px;
-      font-weight: 600;
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+    .tabs { display: flex; gap: 6px; background: var(--surface-2); padding: 4px; border-radius: 12px; margin-bottom: 14px; }
+    .tab {
+      flex: 1; background: transparent; color: var(--muted); border: none; border-radius: 9px;
+      padding: 9px 6px; font-size: 13px; min-width: 0; font-weight: 600; cursor: pointer;
     }
+    .tab.active { background: var(--accent); color: #fff; }
+    .tab:not(.active):hover { color: var(--text); background: rgba(255,255,255,0.04); }
+    .pane { display: none; margin-bottom: 14px; }
+    .pane.active { display: block; }
 
-    .input-group {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    @media (max-width: 560px) {
-      .input-group {
-        flex-direction: column;
-      }
-    }
-
-    input[type="text"],
-    input[type="password"],
-    select {
-      width: 100%;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 12px;
-      padding: 12px 14px;
-      font-size: 14px;
-      outline: none;
+    input[type="text"], input[type="password"], select, textarea {
+      width: 100%; background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 12px; padding: 12px 14px; font-size: 14px; outline: none; font-family: inherit;
       transition: border-color 0.2s, box-shadow 0.2s;
     }
-
-    input:focus,
-    select:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
-    }
+    textarea { min-height: 150px; resize: vertical; line-height: 1.5; }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2); }
 
     button {
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      border-radius: 12px;
-      padding: 12px 18px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.2s, transform 0.1s;
-      white-space: nowrap;
+      background: var(--accent); color: #fff; border: none; border-radius: 12px; padding: 12px 18px;
+      font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.2s, transform 0.1s; white-space: nowrap;
     }
+    button:hover { background: var(--accent-hover); }
+    button:active { transform: scale(0.99); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    button.secondary:hover { background: #252c3e; }
+    button.small { padding: 8px 12px; font-size: 12px; border-radius: 9px; }
+    .primary-btn { width: 100%; margin-top: 4px; }
 
-    button:hover {
-      background: var(--accent-hover);
-    }
-
-    button:active {
-      transform: scale(0.99);
-    }
-
-    button.secondary {
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-
-    button.secondary:hover {
-      background: #252c3e;
-    }
-
-    button.small {
-      padding: 8px 12px;
-      font-size: 12px;
-      border-radius: 9px;
-    }
-
-    .options-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
-    .field-label {
-      display: block;
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
+    .options-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .field-label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
 
     .dropzone {
-      border: 1.5px dashed rgba(255, 255, 255, 0.18);
-      border-radius: 12px;
-      padding: 14px;
-      text-align: center;
-      font-size: 13px;
-      color: var(--muted);
-      cursor: pointer;
+      border: 1.5px dashed rgba(255, 255, 255, 0.18); border-radius: 12px; padding: 20px 14px;
+      text-align: center; font-size: 13px; color: var(--muted); cursor: pointer;
       transition: border-color 0.2s, background 0.2s;
-      margin-bottom: 16px;
     }
+    .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+    .file-row { display: none; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 13px; }
+    .file-row.active { display: flex; }
+    .file-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    .dropzone:hover,
-    .dropzone.dragover {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--text);
+    .key-box {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px;
     }
+    .key-box .row { display: flex; gap: 8px; }
+    .key-status { font-size: 12px; margin-top: 6px; color: var(--muted); }
+    .key-status.ok { color: var(--success); }
 
-    .samples {
-      margin-top: 10px;
-    }
-
-    .samples-title {
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 8px;
-    }
-
-    .sample-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .chip {
-      font-size: 12px;
-      padding: 6px 11px;
-      border-radius: 999px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-
-    .chip:hover {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
+    .hint { font-size: 12px; color: var(--muted); }
 
     .embed-box {
-      margin-top: 16px;
-      border-radius: 12px;
-      overflow: hidden;
-      background: #07080b;
-      border: 1px solid var(--border);
-      aspect-ratio: 16 / 9;
-      display: none;
+      margin-top: 16px; border-radius: 12px; overflow: hidden; background: #07080b;
+      border: 1px solid var(--border); aspect-ratio: 16 / 9; display: none;
     }
-
-    .embed-box.active {
-      display: block;
-    }
-
-    .embed-box iframe,
-    .embed-box audio {
-      width: 100%;
-      height: 100%;
-      border: 0;
-    }
-
-    .embed-box.audio-mode {
-      aspect-ratio: auto;
-      padding: 16px;
-      display: none;
-    }
-
-    .embed-box.audio-mode.active {
-      display: block;
-    }
+    .embed-box.active { display: block; }
+    .embed-box iframe { width: 100%; height: 100%; border: 0; }
+    .embed-box.audio-mode { aspect-ratio: auto; padding: 12px; }
+    .embed-box audio { width: 100%; }
 
     .status-box {
-      margin-top: 16px;
-      padding: 14px;
-      border-radius: 12px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      display: none;
+      margin-top: 16px; padding: 14px; border-radius: 12px; background: var(--surface-2);
+      border: 1px solid var(--border); display: none;
     }
+    .status-box.active { display: block; }
+    .status-step { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+    .status-step:last-child { margin-bottom: 0; }
+    .status-step.done { color: var(--success); }
+    .status-step.current { color: var(--text); font-weight: 600; }
+    .status-step.current .dot { animation: pulse 1s infinite; }
+    .status-step.error { color: var(--danger); font-weight: 600; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+    @keyframes pulse { 50% { opacity: 0.25; } }
 
-    .status-box.active {
-      display: block;
+    .samples { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .sample-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .chip {
+      font-size: 12px; padding: 6px 11px; border-radius: 999px; background: var(--surface-2);
+      border: 1px solid var(--border); color: var(--text); font-weight: 500;
     }
+    .chip:hover { border-color: var(--accent); background: var(--accent-soft); }
 
-    .status-step {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 13px;
-      color: var(--muted);
-      margin-bottom: 8px;
-    }
-
-    .status-step:last-child {
-      margin-bottom: 0;
-    }
-
-    .status-step.done {
-      color: var(--success);
-    }
-
-    .status-step.current {
-      color: var(--text);
-      font-weight: 600;
-    }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: currentColor;
-      flex-shrink: 0;
-    }
-
-    .api-drawer {
-      margin-top: 18px;
-      padding-top: 16px;
-      border-top: 1px solid var(--border);
-    }
-
-    .api-drawer summary {
-      font-size: 13px;
-      color: var(--muted);
-      cursor: pointer;
-      user-select: none;
-    }
-
-    .api-panel {
-      margin-top: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .hint {
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .notebook-toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .toolbar-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+    .notebook-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .toolbar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
     .notebook-paper {
-      background: var(--paper);
-      color: var(--paper-ink);
-      border-radius: 14px;
-      padding: 28px 28px 28px 46px;
-      position: relative;
-      min-height: 460px;
+      background: var(--paper); color: var(--paper-ink); border-radius: 14px; padding: 28px 28px 28px 46px;
+      position: relative; min-height: 460px;
       box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06), 0 10px 28px rgba(0, 0, 0, 0.25);
       background-image:
         linear-gradient(to right, transparent 36px, var(--margin-line) 36px, var(--margin-line) 38px, transparent 38px),
         repeating-linear-gradient(to bottom, transparent 0px, transparent 31px, var(--paper-line) 31px, var(--paper-line) 32px);
     }
-
     @media (max-width: 560px) {
       .notebook-paper {
         padding: 22px 18px 22px 34px;
@@ -396,118 +168,80 @@
           linear-gradient(to right, transparent 26px, var(--margin-line) 26px, var(--margin-line) 28px, transparent 28px),
           repeating-linear-gradient(to bottom, transparent 0px, transparent 31px, var(--paper-line) 31px, var(--paper-line) 32px);
       }
+      .options-row { grid-template-columns: 1fr; }
     }
-
     .paper-empty {
-      height: 380px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      color: #526071;
-      gap: 10px;
+      height: 380px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; color: #526071; gap: 10px;
     }
-
-    .paper-header {
-      border-bottom: 2px solid rgba(30, 36, 48, 0.14);
-      padding-bottom: 12px;
-      margin-bottom: 18px;
+    .sample-banner {
+      background: #fef3c7; color: #78350f; border: 1px solid #fcd34d; border-radius: 8px;
+      font-size: 12.5px; padding: 7px 10px; margin-bottom: 14px; font-weight: 600;
     }
-
-    .paper-meta {
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: #4f46e5;
-      font-weight: 700;
-      margin-bottom: 4px;
-    }
-
-    .paper-title {
-      font-size: 21px;
-      font-weight: 800;
-      line-height: 1.3;
-      color: #111827;
-    }
-
-    .note-section {
-      margin-bottom: 20px;
-    }
-
+    .paper-header { border-bottom: 2px solid rgba(30, 36, 48, 0.14); padding-bottom: 12px; margin-bottom: 18px; }
+    .paper-meta { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: #4f46e5; font-weight: 700; margin-bottom: 4px; }
+    .paper-title { font-size: 21px; font-weight: 800; line-height: 1.3; color: #111827; }
+    .note-section { margin-bottom: 20px; }
     .note-section h3 {
-      font-size: 15px;
-      font-weight: 700;
-      color: #1e293b;
-      margin-bottom: 8px;
-      display: inline-block;
-      background: rgba(99, 102, 241, 0.12);
-      padding: 2px 8px;
-      border-radius: 6px;
+      font-size: 15px; font-weight: 700; color: #1e293b; margin-bottom: 8px; display: inline-block;
+      background: rgba(99, 102, 241, 0.12); padding: 2px 8px; border-radius: 6px;
     }
-
-    .note-section ul {
-      padding-left: 20px;
-    }
-
-    .note-section li {
-      margin-bottom: 8px;
-      font-size: 14.5px;
-      line-height: 1.65;
-    }
-
+    .note-section ul, .note-section ol { padding-left: 20px; }
+    .note-section li { margin-bottom: 8px; font-size: 14.5px; line-height: 1.65; }
     .callout {
-      background: rgba(245, 158, 11, 0.12);
-      border-left: 3px solid #d97706;
-      padding: 10px 14px;
-      border-radius: 0 8px 8px 0;
-      font-size: 14px;
-      color: #292524;
+      background: rgba(245, 158, 11, 0.12); border-left: 3px solid #d97706; padding: 10px 14px;
+      border-radius: 0 8px 8px 0; font-size: 14px; color: #292524;
     }
+
+    .info { margin-top: 28px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    @media (max-width: 900px) { .info { grid-template-columns: 1fr; } }
+    .info h2 { font-size: 15px; margin-bottom: 8px; }
+    .info p, .info li { font-size: 13.5px; color: #c3cad6; }
+    .info ol, .info ul { padding-left: 18px; }
+    .info li { margin-bottom: 6px; }
+    .faq details { border-top: 1px solid var(--border); padding: 9px 0; }
+    .faq details:first-of-type { border-top: none; padding-top: 0; }
+    .faq summary { cursor: pointer; font-size: 13.5px; font-weight: 600; }
+    .faq details p { margin-top: 6px; }
+
+    footer { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; }
 
     .toast {
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      background: #111827;
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      padding: 12px 16px;
-      border-radius: 12px;
-      font-size: 13px;
-      opacity: 0;
-      transform: translateY(10px);
-      transition: all 0.2s;
-      pointer-events: none;
-      z-index: 99;
+      position: fixed; bottom: calc(24px + var(--ad-bottom-h)); right: 24px; background: #111827; color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.15); padding: 12px 16px; border-radius: 12px; font-size: 13px;
+      opacity: 0; transform: translateY(10px); transition: all 0.2s; pointer-events: none; z-index: 99; max-width: 340px;
     }
+    .toast.show { opacity: 1; transform: translateY(0); }
 
-    .toast.show {
-      opacity: 1;
-      transform: translateY(0);
+    /* ---- Reklam alanları (ADS.enabled true olana kadar görünmez) ---- */
+    .ad-slot { display: none; }
+    .ads-on .ad-side {
+      display: block; position: fixed; top: 50%; transform: translateY(-50%);
+      width: 160px; height: 600px; z-index: 5;
     }
+    .ads-on .ad-side.left { left: calc((100vw - 1120px) / 4 - 80px); }
+    .ads-on .ad-side.right { right: calc((100vw - 1120px) / 4 - 80px); }
+    @media (max-width: 1499px) { .ads-on .ad-side { display: none; } }
+    .ads-on .ad-bottom {
+      display: flex; justify-content: center; align-items: center; position: fixed; left: 0; right: 0; bottom: 0;
+      height: 90px; background: rgba(12, 14, 19, 0.96); border-top: 1px solid var(--border); z-index: 50;
+    }
+    .ads-on .ad-bottom ins { width: 728px; height: 90px; }
+    .ads-on { --ad-bottom-h: 90px; }
+    @media (max-width: 760px) {
+      .ads-on .ad-bottom { height: 50px; }
+      .ads-on .ad-bottom ins { width: 320px; height: 50px; }
+      .ads-on { --ad-bottom-h: 50px; }
+    }
+    .ad-label { position: absolute; top: -14px; left: 0; font-size: 10px; color: var(--muted); }
+    .ad-bottom .ad-label { top: 2px; left: 8px; }
 
     @media print {
-      body {
-        background: #fff;
-        padding: 0;
-      }
-      header, .grid > .card:first-child, .notebook-toolbar, .toast {
-        display: none !important;
-      }
-      .grid {
-        display: block;
-      }
-      .card {
-        border: none;
-        box-shadow: none;
-        padding: 0;
-        background: transparent;
-      }
-      .notebook-paper {
-        box-shadow: none;
-        padding: 12px 12px 12px 32px;
-      }
+      body { background: #fff; padding: 0; }
+      header, .grid > .card:first-child, .notebook-toolbar, .toast, .info, footer, .ad-slot, .sample-banner { display: none !important; }
+      .grid { display: block; }
+      .card { border: none; box-shadow: none; padding: 0; background: transparent; }
+      .notebook-paper { box-shadow: none; padding: 12px 12px 12px 32px; }
     }
   </style>
 </head>
@@ -518,31 +252,41 @@
         <div class="logo">S</div>
         <div>
           <h1>SesNot AI</h1>
-          <p>Videoyu dinle, kavra ve deftere yazılabilir net notlara dönüştür</p>
+          <p>Videoyu, ses kaydını veya ders metnini deftere yazılabilir net notlara dönüştür</p>
         </div>
       </div>
-      <span class="badge">Defter Notu Stüdyosu</span>
+      <span class="badge">Ücretsiz · Gemini ile çalışır</span>
     </header>
 
     <div class="grid">
-      <!-- Sol Panel: Kaynak ve Ayarlar -->
       <section class="card">
-        <div class="card-title">
-          <span>1. Video Linki veya Ses Kaydı</span>
+        <div class="card-title">1. Kaynağı seç</div>
+
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab active" data-tab="yt">YouTube Linki</button>
+          <button type="button" class="tab" data-tab="audio">Ses Dosyası</button>
+          <button type="button" class="tab" data-tab="text">Metin</button>
         </div>
 
-        <div class="input-group">
-          <input
-            id="ytInput"
-            type="text"
-            placeholder="YouTube linkini buraya yapıştır (ör. https://youtu.be/...)"
-          />
-          <button id="analyzeBtn" type="button">Dinle &amp; Not Çıkar</button>
+        <div class="pane active" data-pane="yt">
+          <input id="ytInput" type="text" placeholder="YouTube linkini yapıştır (ör. https://youtu.be/...)" />
+          <p class="hint" style="margin-top:6px;">Video herkese açık olmalı. Gizli veya yaş sınırlı videolar işlenemez.</p>
         </div>
 
-        <div id="dropzone" class="dropzone">
-          İstersen doğrudan <strong>.mp3 / .wav / .m4a</strong> ses dosyasını buraya bırak veya seç
-          <input id="audioFileInput" type="file" accept="audio/*" hidden />
+        <div class="pane" data-pane="audio">
+          <div id="dropzone" class="dropzone">
+            <strong>.mp3 / .wav / .m4a / .ogg</strong> ses dosyasını buraya bırak veya tıklayıp seç<br />
+            <span class="hint">En fazla 18 MB</span>
+            <input id="audioFileInput" type="file" accept="audio/*" hidden />
+          </div>
+          <div id="fileRow" class="file-row">
+            <span id="fileName"></span>
+            <button id="clearFileBtn" type="button" class="secondary small">Kaldır</button>
+          </div>
+        </div>
+
+        <div class="pane" data-pane="text">
+          <textarea id="textInput" placeholder="Ders transkriptini, video altyazısını veya kendi aldığın dağınık notları buraya yapıştır..."></textarea>
         </div>
 
         <div class="options-row">
@@ -562,461 +306,530 @@
           </div>
         </div>
 
-        <div class="samples">
-          <div class="samples-title">Hızlı test için örnek senaryolar:</div>
-          <div class="sample-chips">
-            <button type="button" class="chip" data-sample="smc">SMC &amp; Likidite Analizi</button>
-            <button type="button" class="chip" data-sample="civil">İnşaat &amp; Beton Kürleme</button>
-            <button type="button" class="chip" data-sample="english">İngilizce Phrasal Verbs</button>
+        <div class="key-box">
+          <label class="field-label" for="apiKeyInput">Gemini API anahtarın (ücretsiz)</label>
+          <div class="row">
+            <input id="apiKeyInput" type="password" placeholder="AIza..." autocomplete="off" />
+            <button id="forgetKeyBtn" type="button" class="secondary small">Sil</button>
+          </div>
+          <div id="keyStatus" class="key-status">
+            Anahtarın yok mu? <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> adresinden ücretsiz al. Anahtar yalnızca bu tarayıcıda saklanır ve sadece Google'a gönderilir.
           </div>
         </div>
+
+        <button id="analyzeBtn" type="button" class="primary-btn">Dinle &amp; Not Çıkar</button>
 
         <div id="embedBox" class="embed-box"></div>
 
         <div id="statusBox" class="status-box">
-          <div id="step1" class="status-step"><span class="dot"></span><span>1. Link ve ses akışı doğrulanıyor...</span></div>
-          <div id="step2" class="status-step"><span class="dot"></span><span>2. Ses tonu, vurgu ve ana fikirler dinleniyor...</span></div>
-          <div id="step3" class="status-step"><span class="dot"></span><span>3. Deftere geçirilebilir yapılandırılmış not hazırlanıyor...</span></div>
+          <div id="step1" class="status-step"><span class="dot"></span><span>1. Kaynak hazırlanıyor</span></div>
+          <div id="step2" class="status-step"><span class="dot"></span><span>2. Gemini dinliyor ve analiz ediyor (uzun videolarda 1-2 dakika sürebilir)</span></div>
+          <div id="step3" class="status-step"><span class="dot"></span><span>3. Defter notu düzenleniyor</span></div>
         </div>
 
-        <details class="api-drawer">
-          <summary>Gerçek AI Ses Analizi Bağlantısı (İsteğe Bağlı Gemini API)</summary>
-          <div class="api-panel">
-            <p class="hint">
-              API anahtarı girmeden örnek/simüle defter notlarını anında test edebilirsin. Ses dosyalarını gerçek Gemini modeliyle dinletmek istersen anahtarını aşağıya girebilirsin:
-            </p>
-            <input
-              id="apiKeyInput"
-              type="password"
-              placeholder="Gemini API Key (AIza...)"
-            />
-            <span class="hint">Not: YouTube linklerini tarayıcıdan doğrudan indirmek CORS/YouTube kısıtlarına takılabilir; gerçek canlı ses dinlemede ses dosyası yükleme veya kendi backend/proxy endpoint'in en sağlıklı yoldur.</span>
+        <div class="samples">
+          <div class="hint">Nasıl göründüğüne bakmak için hazır örnek notlar (yapay zekâ çalıştırmaz):</div>
+          <div class="sample-chips">
+            <button type="button" class="chip" data-sample="smc">SMC &amp; Likidite</button>
+            <button type="button" class="chip" data-sample="civil">Beton Kürleme</button>
+            <button type="button" class="chip" data-sample="english">İngilizce Phrasal Verbs</button>
           </div>
-        </details>
+        </div>
       </section>
 
-      <!-- Sağ Panel: Defter Notu Çıktısı -->
       <section class="card">
         <div class="notebook-toolbar">
-          <div class="card-title" style="margin-bottom:0;">
-            <span>2. Defter Notun</span>
-          </div>
+          <div class="card-title" style="margin-bottom:0;">2. Defter Notun</div>
           <div class="toolbar-actions">
-            <button id="copyBtn" type="button" class="secondary small">Defter Metnini Kopyala</button>
+            <button id="copyBtn" type="button" class="secondary small">Metni Kopyala</button>
             <button id="mdBtn" type="button" class="secondary small">Markdown Kopyala</button>
             <button id="printBtn" type="button" class="secondary small">Yazdır / PDF</button>
           </div>
         </div>
-
         <div id="notebookPaper" class="notebook-paper">
           <div class="paper-empty">
             <strong>Henüz not çıkarılmadı</strong>
-            <span>Sol taraftan bir YouTube linki yapıştır, ses dosyası yükle veya örnek senaryolardan birine tıkla.</span>
+            <span>Soldan bir YouTube linki, ses dosyası veya metin ver; Gemini anahtarını gir ve "Dinle &amp; Not Çıkar"a bas.</span>
           </div>
         </div>
       </section>
     </div>
+
+    <section class="info">
+      <div class="card">
+        <h2>Nasıl çalışır?</h2>
+        <ol>
+          <li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>'dan ücretsiz Gemini API anahtarı al ve yukarıdaki kutuya yapıştır.</li>
+          <li>YouTube linki, ses dosyası ya da metin ver.</li>
+          <li>Gemini içeriği dinler, ana fikirleri, önemli kavramları ve vurguları çıkarır.</li>
+          <li>Notunu kopyala, Markdown olarak al veya PDF olarak yazdır.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h2>Ne için kullanılır?</h2>
+        <ul>
+          <li>Ders videolarından sınav öncesi tekrar notu çıkarmak</li>
+          <li>Kayda alınmış derslerin özetini deftere geçirmek</li>
+          <li>Dağınık transkriptleri madde madde düzenlemek</li>
+          <li>Kendini test etmek için tekrar soruları almak</li>
+        </ul>
+      </div>
+      <div class="card faq">
+        <h2>Sık sorulanlar</h2>
+        <details>
+          <summary>Ücretli mi?</summary>
+          <p>Site ücretsiz. Gemini API'nin ücretsiz katmanı günlük kullanım için genelde yeterlidir; sınırlar Google tarafından belirlenir.</p>
+        </details>
+        <details>
+          <summary>Verilerim nereye gidiyor?</summary>
+          <p>Bizim bir sunucumuz yok. İçerik doğrudan tarayıcından Google'ın Gemini API'sine gider. Ayrıntılar <a href="gizlilik.html">Gizlilik</a> sayfasında.</p>
+        </details>
+        <details>
+          <summary>Notlar her zaman doğru mu?</summary>
+          <p>Hayır. Yapay zekâ hata yapabilir; önemli bilgileri asıl kaynaktan kontrol et.</p>
+        </details>
+      </div>
+    </section>
+
+    <footer>
+      <span>© 2026 SesNot AI</span>
+      <span><a href="gizlilik.html">Gizlilik Politikası</a> · <a href="https://github.com/BoraKalkan00/sesnot-ai/issues" target="_blank" rel="noopener">İletişim / Geri bildirim</a></span>
+    </footer>
   </div>
 
-  <div id="toast" class="toast">Kopyalandı!</div>
+  <!-- Reklam alanları: ADS.enabled = true olunca görünür -->
+  <div class="ad-slot ad-side left" id="adLeft"></div>
+  <div class="ad-slot ad-side right" id="adRight"></div>
+  <div class="ad-slot ad-bottom" id="adBottom"></div>
+
+  <div id="toast" class="toast"></div>
 
   <script>
+    // ===== REKLAM AYARI =====
+    // AdSense onayı gelince: enabled true, client "ca-pub-...", slot numaralarını doldur.
+    const ADS = {
+      enabled: false,
+      client: "",
+      slots: { left: "", right: "", bottom: "" }
+    };
+
+    function setupAds() {
+      if (!ADS.enabled || !ADS.client) return;
+      document.body.classList.add("ads-on");
+      const s = document.createElement("script");
+      s.async = true;
+      s.crossOrigin = "anonymous";
+      s.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(ADS.client);
+      document.head.appendChild(s);
+      const places = [
+        ["adLeft", ADS.slots.left, 160, 600, 1500],
+        ["adRight", ADS.slots.right, 160, 600, 1500],
+        ["adBottom", ADS.slots.bottom, null, null, 0]
+      ];
+      places.forEach(([id, slot, w, h, minW]) => {
+        if (!slot || window.innerWidth < minW) return;
+        const box = document.getElementById(id);
+        const ins = document.createElement("ins");
+        ins.className = "adsbygoogle";
+        ins.style.display = "inline-block";
+        if (w) { ins.style.width = w + "px"; ins.style.height = h + "px"; }
+        ins.dataset.adClient = ADS.client;
+        ins.dataset.adSlot = slot;
+        box.innerHTML = '<span class="ad-label">Reklam</span>';
+        box.appendChild(ins);
+        try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
+      });
+    }
+    setupAds();
+
+    // ===== ÖRNEK NOTLAR (gerçek analiz değil) =====
     const SAMPLE_NOTES = {
       smc: {
-        tag: "PİYASA YAPISI & SMC",
+        tag: "Piyasa Yapısı & SMC",
         title: "Likidite Süpürme, BoS ve Order Block Mantığı",
-        overview: "Fiyatın rastgele hareket etmediğini; dur emirlerinin (stop-loss) bulunduğu likidite havuzlarını toplayıp ardından kurumsal yapı kırılımıyla yön belirlediğini anlatan analiz özeti.",
+        overview: "Fiyatın stop emirlerinin biriktiği likidite havuzlarını toplayıp ardından yapı kırılımıyla yön belirlediğini anlatan özet.",
         bullets: [
-          "<strong>Likidite Havuzu:</strong> Eşit tepe/diplerin (EQH/EQL) arkasında biriken stop emirleri fiyat için mıknatıs görevi görür.",
-          "<strong>Sweep (Süpürme):</strong> Fitilin önceki swing noktasını geçip gövdenin içeride kapanması likidite alındığının ilk sinyalidir.",
-          "<strong>BoS &amp; CHoCH:</strong> Trend devamında yapı kırılımı BoS, karakter değişimi ise CHoCH olarak not alınır.",
-          "<strong>Giriş Bölgesi:</strong> Kırılımı başlatan son zıt mum (Order Block) ve dengesizlik (FVG) iskonto/prim bölgesinde aranır."
+          "**Likidite Havuzu:** Eşit tepe/diplerin (EQH/EQL) arkasında biriken stop emirleri fiyat için mıknatıs görevi görür.",
+          "**Sweep (Süpürme):** Fitilin önceki swing noktasını geçip gövdenin içeride kapanması likidite alındığının ilk sinyalidir.",
+          "**BoS & CHoCH:** Trend yönünde yapı kırılımı BoS, yön değişimi CHoCH olarak not alınır.",
+          "**Giriş Bölgesi:** Kırılımı başlatan son zıt mum (Order Block) ve dengesizlik (FVG) iskonto/prim bölgesinde aranır."
         ],
-        warning: "Defter kuralı: Tek başına Order Block görünce işlem açma; önce likidite alındı mı ve üst zaman dilimi (HTF) yönüyle uyumlu mu kontrol et."
+        questions: ["Sweep ile gerçek kırılım nasıl ayırt edilir?", "BoS ile CHoCH arasındaki fark nedir?"],
+        warning: "Tek başına Order Block görünce işlem açma; önce likidite alındı mı ve üst zaman dilimiyle uyumlu mu kontrol et."
       },
       civil: {
-        tag: "İNŞAAT MÜHENDİSLİĞİ",
+        tag: "İnşaat Mühendisliği",
         title: "Taze Betonun Kürlenmesi ve Dayanım Gelişimi",
-        overview: "Beton dökümünden sonraki ilk günlerde nem ve sıcaklık kontrolünün nihai basınç dayanımı ve çatlak direnci üzerindeki kritik etkisini özetleyen ders notu.",
+        overview: "Dökümden sonraki ilk günlerde nem ve sıcaklık kontrolünün nihai dayanım ve çatlak direnci üzerindeki etkisi.",
         bullets: [
-          "<strong>Hidrasyon Süreci:</strong> Çimentonun suyla reaksiyona girip dayanım kazanması için ortamın kurumaması gerekir.",
-          "<strong>Erken Kuruma Riski:</strong> Hızlı su kaybı plastik rötre çatlaklarına ve yüzey tozlanmasına yol açar.",
-          "<strong>Kür Yöntemleri:</strong> Su ile ıslatma, ıslak çuval/örtü veya kür membranı ile buharlaşma engellenir.",
-          "<strong>Kritik Süre:</strong> İlk 7 gün (özellikle ilk 72 saat) dayanım gelişimi açısından en hassas dönemdir."
+          "**Hidrasyon:** Çimentonun suyla reaksiyona girip dayanım kazanması için ortamın kurumaması gerekir.",
+          "**Erken Kuruma Riski:** Hızlı su kaybı plastik rötre çatlaklarına ve yüzey tozlanmasına yol açar.",
+          "**Kür Yöntemleri:** Su ile ıslatma, ıslak örtü veya kür membranı ile buharlaşma engellenir.",
+          "**Kritik Süre:** İlk 7 gün, özellikle ilk 72 saat, dayanım gelişimi için en hassas dönemdir."
         ],
-        warning: "Saha notu: Kür ihmal edilirse laboratuvar karışım hesabı doğru olsa dahi sahadaki beton beklenen dayanıma ulaşamayabilir."
+        questions: ["Plastik rötre çatlağı neden oluşur?", "Kür membranı ne işe yarar?"],
+        warning: "Kür ihmal edilirse karışım hesabı doğru olsa bile beton beklenen dayanıma ulaşamayabilir."
       },
       english: {
-        tag: "İNGİLİZCE NOTLARI (A1–A2)",
-        title: "Günlük Konuşmada Sık Geçen Fiil Kalıpları",
-        overview: "Dinleme ve konuşma pratiğinde sık karşılaşılan temel ifadelerin anlamları ve günlük cümle içindeki kullanımları.",
+        tag: "İngilizce (A1–A2)",
+        title: "Günlük Konuşmada Sık Geçen Phrasal Verb'ler",
+        overview: "Dinleme ve konuşmada sık karşılaşılan fiil kalıplarının anlamları ve cümle içinde kullanımları.",
         bullets: [
-          "<strong>figure out:</strong> Bir problemi çözmek veya bir şeyi anlamak — <em>\"I need to figure out this task.\"</em>",
-          "<strong>put off:</strong> Bir işi ertelemek — <em>\"Don't put off your study notes.\"</em>",
-          "<strong>look forward to:</strong> Bir şeyi dört gözle beklemek — <em>\"I look forward to the weekend.\"</em>",
-          "<strong>run out of:</strong> Bir şeyin tükenmesi/bitmesi — <em>\"We ran out of time.\"</em>"
+          "**figure out:** çözmek, anlamak — *I need to figure out this task.*",
+          "**put off:** ertelemek — *Don't put off your homework.*",
+          "**look forward to:** dört gözle beklemek — *I look forward to the weekend.*",
+          "**run out of:** tükenmek, bitmek — *We ran out of time.*"
         ],
-        warning: "Defter ipucu: Kelimeyi tek başına değil, mutlaka kısa bir cümle kalıbıyla birlikte deftere yaz."
+        questions: ["\"Ertelemek\" anlamına gelen phrasal verb hangisi?", "look forward to'dan sonra fiil hangi biçimde gelir?"],
+        warning: "Kelimeyi tek başına değil, kısa bir örnek cümleyle birlikte deftere yaz."
       }
     };
 
-    const ytInput = document.getElementById("ytInput");
-    const analyzeBtn = document.getElementById("analyzeBtn");
-    const dropzone = document.getElementById("dropzone");
-    const audioFileInput = document.getElementById("audioFileInput");
-    const detailLevel = document.getElementById("detailLevel");
-    const outputLang = document.getElementById("outputLang");
-    const embedBox = document.getElementById("embedBox");
-    const statusBox = document.getElementById("statusBox");
-    const notebookPaper = document.getElementById("notebookPaper");
-    const apiKeyInput = document.getElementById("apiKeyInput");
-    const copyBtn = document.getElementById("copyBtn");
-    const mdBtn = document.getElementById("mdBtn");
-    const printBtn = document.getElementById("printBtn");
-    const toast = document.getElementById("toast");
+    const $ = (id) => document.getElementById(id);
+    const ytInput = $("ytInput"), textInput = $("textInput"), analyzeBtn = $("analyzeBtn");
+    const dropzone = $("dropzone"), audioFileInput = $("audioFileInput"), fileRow = $("fileRow"), fileName = $("fileName");
+    const detailLevel = $("detailLevel"), outputLang = $("outputLang"), embedBox = $("embedBox");
+    const statusBox = $("statusBox"), notebookPaper = $("notebookPaper"), apiKeyInput = $("apiKeyInput");
+    const keyStatus = $("keyStatus"), toast = $("toast");
+    const MAX_AUDIO_BYTES = 18 * 1024 * 1024;
+    const KEY_STORE = "sesnot_gemini_key";
+    const MODELS = ["gemini-flash-latest", "gemini-2.5-flash"];
 
-    let currentNoteData = null;
+    let activeTab = "yt";
+    let currentNote = null;
     let uploadedAudioFile = null;
+    let busy = false;
+    let toastTimer = null;
 
-    function showToast(msg) {
+    function showToast(msg, ms = 2600) {
       toast.textContent = msg;
       toast.classList.add("show");
-      setTimeout(() => toast.classList.remove("show"), 2200);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), ms);
     }
+
+    // ---- API anahtarı (yalnızca bu tarayıcıda) ----
+    function loadKey() {
+      try { const k = localStorage.getItem(KEY_STORE); if (k) apiKeyInput.value = k; } catch (e) {}
+      updateKeyStatus();
+    }
+    function updateKeyStatus() {
+      if (apiKeyInput.value.trim()) {
+        keyStatus.className = "key-status ok";
+        keyStatus.textContent = "Anahtar bu tarayıcıda kayıtlı. Sadece Google'a gönderilir.";
+      } else {
+        keyStatus.className = "key-status";
+        keyStatus.innerHTML = 'Anahtarın yok mu? <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> adresinden ücretsiz al. Anahtar yalnızca bu tarayıcıda saklanır ve sadece Google\'a gönderilir.';
+      }
+    }
+    apiKeyInput.addEventListener("input", () => {
+      try { localStorage.setItem(KEY_STORE, apiKeyInput.value.trim()); } catch (e) {}
+      updateKeyStatus();
+    });
+    $("forgetKeyBtn").addEventListener("click", () => {
+      apiKeyInput.value = "";
+      try { localStorage.removeItem(KEY_STORE); } catch (e) {}
+      updateKeyStatus();
+      showToast("Anahtar bu tarayıcıdan silindi.");
+    });
+
+    // ---- Sekmeler ----
+    document.querySelectorAll(".tab").forEach((t) => {
+      t.addEventListener("click", () => {
+        activeTab = t.dataset.tab;
+        document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === t));
+        document.querySelectorAll(".pane").forEach((p) => p.classList.toggle("active", p.dataset.pane === activeTab));
+        refreshPreview();
+      });
+    });
 
     function extractYouTubeId(url) {
       if (!url) return null;
-      const regExp = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/;
-      const match = url.match(regExp);
-      return match ? match[1] : null;
+      const m = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+      return m ? m[1] : null;
     }
 
-    function renderMediaPreview(url, file) {
+    let audioObjectUrl = null;
+    function refreshPreview() {
       embedBox.className = "embed-box";
       embedBox.innerHTML = "";
-
-      if (file) {
-        const objectUrl = URL.createObjectURL(file);
+      if (activeTab === "audio" && uploadedAudioFile) {
+        if (audioObjectUrl) URL.revokeObjectURL(audioObjectUrl);
+        audioObjectUrl = URL.createObjectURL(uploadedAudioFile);
         embedBox.classList.add("audio-mode", "active");
         const audio = document.createElement("audio");
         audio.controls = true;
-        audio.src = objectUrl;
+        audio.src = audioObjectUrl;
         embedBox.appendChild(audio);
+      } else if (activeTab === "yt") {
+        const id = extractYouTubeId(ytInput.value.trim());
+        if (id) {
+          embedBox.classList.add("active");
+          const iframe = document.createElement("iframe");
+          iframe.src = "https://www.youtube-nocookie.com/embed/" + id;
+          iframe.allow = "accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+          iframe.allowFullscreen = true;
+          embedBox.appendChild(iframe);
+        }
+      }
+    }
+    ytInput.addEventListener("input", refreshPreview);
+    ytInput.addEventListener("keydown", (e) => { if (e.key === "Enter") handleAnalyze(); });
+
+    // ---- Ses dosyası ----
+    function setFile(file) {
+      if (!file) return;
+      if (!file.type.startsWith("audio/") && !/\.(mp3|wav|m4a|ogg|aac|flac)$/i.test(file.name)) {
+        showToast("Bu bir ses dosyası değil gibi görünüyor.");
         return;
       }
-
-      const ytId = extractYouTubeId(url);
-      if (ytId) {
-        embedBox.classList.add("active");
-        const iframe = document.createElement("iframe");
-        iframe.src = `https://www.youtube.com/embed/${ytId}`;
-        iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
-        iframe.allowFullscreen = true;
-        embedBox.appendChild(iframe);
-      }
-    }
-
-    function runStepsAnimation() {
-      const steps = [
-        document.getElementById("step1"),
-        document.getElementById("step2"),
-        document.getElementById("step3")
-      ];
-      statusBox.classList.add("active");
-      steps.forEach((s) => s.classList.remove("done", "current"));
-
-      return new Promise((resolve) => {
-        steps[0].classList.add("current");
-        setTimeout(() => {
-          steps[0].classList.remove("current");
-          steps[0].classList.add("done");
-          steps[1].classList.add("current");
-        }, 420);
-
-        setTimeout(() => {
-          steps[1].classList.remove("current");
-          steps[1].classList.add("done");
-          steps[2].classList.add("current");
-        }, 880);
-
-        setTimeout(() => {
-          steps[2].classList.remove("current");
-          steps[2].classList.add("done");
-          resolve();
-        }, 1300);
-      });
-    }
-
-    function buildSimulatedNoteFromInput(rawUrl, file, sampleKey) {
-      if (sampleKey && SAMPLE_NOTES[sampleKey]) {
-        const base = { ...SAMPLE_NOTES[sampleKey] };
-        if (detailLevel.value === "concise") {
-          base.bullets = base.bullets.slice(0, 2);
-        }
-        return base;
-      }
-
-      const sourceLabel = file
-        ? `Ses Kaydı: ${file.name}`
-        : rawUrl
-          ? `Video Bağlantısı`
-          : "Genel Video Notu";
-
-      const isConcise = detailLevel.value === "concise";
-      const bullets = [
-        "<strong>Ana Çerçeve:</strong> Konuşmacının girişte vurguladığı temel problem ve hedef netleştirildi.",
-        "<strong>Kritik Noktalar:</strong> Ses tonu ve vurgu değişimlerine göre öne çıkan ana maddeler ayrıştırıldı.",
-        "<strong>Uygulama Adımları:</strong> Teorik bilginin pratikte nasıl uygulanacağına dair somut adımlar çıkarıldı.",
-        "<strong>Hatırlatmalar:</strong> Sık yapılan hatalar ve dikkat edilmesi gereken istisnalar notlandı."
-      ];
-
-      return {
-        tag: sourceLabel.toUpperCase(),
-        title: file
-          ? `${file.name.replace(/\.[^/.]+$/, "")} — Defter Özeti`
-          : "Video Dinleme & Defter Notu Çıktısı",
-        overview: rawUrl
-          ? `Girilen bağlantı (${rawUrl}) için ses odaklı not çıkarma akışı çalıştırıldı.`
-          : "Yüklenen ses kaydı dinlenerek deftere aktarılabilir yapıya dönüştürüldü.",
-        bullets: isConcise ? bullets.slice(0, 2) : bullets,
-        warning: "Deftere aktarırken kendi cümlelerinle kısaltarak yazman kalıcılığı artırır."
-      };
-    }
-
-    async function analyzeWithGeminiAudio(file, apiKey) {
-      const base64Audio = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const result = String(reader.result || "");
-          const base64 = result.split(",")[1];
-          resolve(base64);
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-
-      const langInstruction = outputLang.value === "tr" ? "Türkçe" : "English";
-      const modeInstruction = detailLevel.value === "concise"
-        ? "Kısa ve öz madde madde notlar çıkar."
-        : "Deftere yazmaya uygun, düzenli, net ve anlaşılır maddeler halinde not çıkar.";
-
-      const prompt = `Bu ses kaydını dikkatle dinle. Sadece metni kopyalamak yerine konuşmadaki ana fikirleri, önemli kavramları ve vurguları yakala. Çıktıyı ${langInstruction} dilinde ver. ${modeInstruction} JSON formatında şu alanlarla yanıt ver: {"tag": "kısa kategori", "title": "başlık", "overview": "1-2 cümlelik özet", "bullets": ["madde 1", "madde 2"], "warning": "dikkat edilmesi gereken tek cümlelik not"}.`;
-
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  { text: prompt },
-                  {
-                    inlineData: {
-                      mimeType: file.type || "audio/mpeg",
-                      data: base64Audio
-                    }
-                  }
-                ]
-              }
-            ],
-            generationConfig: {
-              responseMimeType: "application/json"
-            }
-          })
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error("API isteği başarısız oldu.");
-      }
-
-      const data = await response.json();
-      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-      return JSON.parse(rawText);
-    }
-
-    function renderNotebook(note) {
-      currentNoteData = note;
-      const itemsHtml = (note.bullets || [])
-        .map((b) => `<li>${b}</li>`)
-        .join("");
-
-      notebookPaper.innerHTML = `
-        <div class="paper-header">
-          <div class="paper-meta">${note.tag || "DEFTER NOTU"}</div>
-          <div class="paper-title">${note.title || "Başlıksız Not"}</div>
-        </div>
-        <div class="note-section">
-          <h3>Konu Çerçevesi</h3>
-          <p>${note.overview || ""}</p>
-        </div>
-        <div class="note-section">
-          <h3>Deftere Yazılacak Maddeler</h3>
-          <ul>${itemsHtml}</ul>
-        </div>
-        ${
-          note.warning
-            ? `<div class="note-section">
-                 <h3>Dikkat / Tekrar Notu</h3>
-                 <div class="callout">${note.warning}</div>
-               </div>`
-            : ""
-        }
-      `;
-    }
-
-    async function handleAnalyze(sampleKey = null) {
-      const url = ytInput.value.trim();
-      const file = sampleKey ? null : uploadedAudioFile;
-      const apiKey = apiKeyInput.value.trim();
-
-      if (!sampleKey && !url && !file) {
-        showToast("Önce bir YouTube linki gir veya ses dosyası seç.");
+      if (file.size > MAX_AUDIO_BYTES) {
+        showToast("Dosya 18 MB'tan büyük. Daha kısa bir kayıt dene ya da YouTube linki / transkript kullan.", 4500);
         return;
       }
-
-      renderMediaPreview(url, file);
-      const animPromise = runStepsAnimation();
-
-      try {
-        let noteResult;
-        if (file && apiKey) {
-          const [aiNote] = await Promise.all([
-            analyzeWithGeminiAudio(file, apiKey),
-            animPromise
-          ]);
-          noteResult = aiNote;
-        } else {
-          await animPromise;
-          noteResult = buildSimulatedNoteFromInput(url, file, sampleKey);
-        }
-        renderNotebook(noteResult);
-        showToast("Defter notu hazır!");
-      } catch (err) {
-        await animPromise;
-        const fallback = buildSimulatedNoteFromInput(url, file, sampleKey);
-        renderNotebook(fallback);
-        showToast("API bağlantısı alınamadı; örnek/yerel not gösterildi.");
-      }
+      uploadedAudioFile = file;
+      fileName.textContent = file.name + " (" + (file.size / 1048576).toFixed(1) + " MB)";
+      fileRow.classList.add("active");
+      refreshPreview();
     }
-
-    function stripHtml(html) {
-      const tmp = document.createElement("div");
-      tmp.innerHTML = html;
-      return tmp.textContent || tmp.innerText || "";
-    }
-
-    function getPlainTextNote() {
-      if (!currentNoteData) return "";
-      const lines = [
-        currentNoteData.title.toUpperCase(),
-        "",
-        "Konu Çerçevesi:",
-        stripHtml(currentNoteData.overview || ""),
-        "",
-        "Deftere Yazılacak Maddeler:",
-        ...(currentNoteData.bullets || []).map((b, i) => `${i + 1}. ${stripHtml(b)}`),
-      ];
-      if (currentNoteData.warning) {
-        lines.push("", "Dikkat / Tekrar Notu:", stripHtml(currentNoteData.warning));
-      }
-      return lines.join("\n");
-    }
-
-    function getMarkdownNote() {
-      if (!currentNoteData) return "";
-      const lines = [
-        `# ${currentNoteData.title}`,
-        "",
-        `**Etiket:** ${currentNoteData.tag || "Not"}`,
-        "",
-        "## Konu Çerçevesi",
-        stripHtml(currentNoteData.overview || ""),
-        "",
-        "## Deftere Yazılacak Maddeler",
-        ...(currentNoteData.bullets || []).map((b) => `- ${stripHtml(b)}`),
-      ];
-      if (currentNoteData.warning) {
-        lines.push("", "## Dikkat / Tekrar Notu", `> ${stripHtml(currentNoteData.warning)}`);
-      }
-      return lines.join("\n");
-    }
-
-    analyzeBtn.addEventListener("click", () => handleAnalyze(null));
-
-    ytInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        handleAnalyze(null);
-      }
-    });
-
-    ytInput.addEventListener("input", () => {
-      if (!uploadedAudioFile) {
-        renderMediaPreview(ytInput.value.trim(), null);
-      }
-    });
-
     dropzone.addEventListener("click", () => audioFileInput.click());
-
-    dropzone.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      dropzone.classList.add("dragover");
-    });
-
-    dropzone.addEventListener("dragleave", () => {
-      dropzone.classList.remove("dragover");
-    });
-
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
     dropzone.addEventListener("drop", (e) => {
       e.preventDefault();
       dropzone.classList.remove("dragover");
-      const file = e.dataTransfer.files?.[0];
-      if (file) {
-        uploadedAudioFile = file;
-        dropzone.innerHTML = `Seçilen ses dosyası: <strong>${file.name}</strong> (değiştirmek için tıkla)`;
-        renderMediaPreview("", file);
-      }
+      setFile(e.dataTransfer.files && e.dataTransfer.files[0]);
+    });
+    audioFileInput.addEventListener("change", (e) => { setFile(e.target.files && e.target.files[0]); audioFileInput.value = ""; });
+    $("clearFileBtn").addEventListener("click", () => {
+      uploadedAudioFile = null;
+      fileRow.classList.remove("active");
+      refreshPreview();
     });
 
-    audioFileInput.addEventListener("change", (e) => {
-      const file = e.target.files?.[0];
-      if (file) {
-        uploadedAudioFile = file;
-        dropzone.innerHTML = `Seçilen ses dosyası: <strong>${file.name}</strong> (değiştirmek için tıkla)`;
-        renderMediaPreview("", file);
+    // ---- Durum adımları (gerçek ilerleme) ----
+    const steps = [$("step1"), $("step2"), $("step3")];
+    function setStep(i, errorMsg) {
+      statusBox.classList.add("active");
+      steps.forEach((s, idx) => {
+        s.classList.remove("done", "current", "error");
+        if (idx < i) s.classList.add("done");
+        else if (idx === i) s.classList.add(errorMsg ? "error" : "current");
+      });
+      if (errorMsg) steps[i].lastElementChild.textContent = errorMsg;
+    }
+    const STEP_TEXT = ["1. Kaynak hazırlanıyor", "2. Gemini dinliyor ve analiz ediyor (uzun videolarda 1-2 dakika sürebilir)", "3. Defter notu düzenleniyor"];
+    function resetSteps() { steps.forEach((s, i) => (s.lastElementChild.textContent = STEP_TEXT[i])); }
+    function finishSteps() { steps.forEach((s) => { s.classList.remove("current", "error"); s.classList.add("done"); }); }
+
+    // ---- Gemini ----
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result).split(",")[1]);
+        r.onerror = () => reject(new Error("Dosya okunamadı."));
+        r.readAsDataURL(file);
+      });
+    }
+
+    function buildPrompt(kind) {
+      const lang = outputLang.value === "tr" ? "Türkçe" : "English";
+      const detail = detailLevel.value === "concise"
+        ? "Kısa tut: 4-6 madde, 2 tekrar sorusu."
+        : "Detaylı ol: içeriğin tamamını kapsayan 8-15 madde, 3-5 tekrar sorusu.";
+      const what = kind === "text" ? "Aşağıdaki metni oku" : "Bu kaydı baştan sona dikkatle dinle";
+      return `${what}. Konuşmayı kelime kelime kopyalama; bir öğrencinin deftere yazacağı gibi ana fikirleri, önemli kavramları, tanımları, örnekleri ve konuşmacının vurguladığı noktaları çıkar. Sadece içerikte gerçekten geçen bilgileri yaz, uydurma. Çıktının tamamı ${lang} olsun. ${detail}
+Her madde "**Kısa Başlık:** açıklama" biçiminde olsun. Kalın yazı için yalnızca **...** kullan, HTML kullanma.
+Alanlar: tag (2-4 kelimelik konu/kategori), title (not başlığı), overview (1-2 cümlelik özet), bullets (maddeler), questions (kendini test etme soruları), warning (sık yapılan hata veya dikkat edilmesi gereken tek cümle).`;
+    }
+
+    const SCHEMA = {
+      type: "OBJECT",
+      properties: {
+        tag: { type: "STRING" },
+        title: { type: "STRING" },
+        overview: { type: "STRING" },
+        bullets: { type: "ARRAY", items: { type: "STRING" } },
+        questions: { type: "ARRAY", items: { type: "STRING" } },
+        warning: { type: "STRING" }
+      },
+      required: ["tag", "title", "overview", "bullets"]
+    };
+
+    async function callGemini(parts, apiKey) {
+      let lastErr = null;
+      for (const model of MODELS) {
+        let res;
+        try {
+          res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+            body: JSON.stringify({
+              contents: [{ parts }],
+              generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0.3 }
+            })
+          });
+        } catch (e) {
+          throw new Error("İnternet bağlantısı kurulamadı.");
+        }
+        if (res.ok) {
+          const data = await res.json();
+          const cand = data.candidates && data.candidates[0];
+          const raw = cand && cand.content && cand.content.parts && cand.content.parts.map((p) => p.text || "").join("");
+          if (!raw) {
+            const reason = (cand && cand.finishReason) || (data.promptFeedback && data.promptFeedback.blockReason) || "bilinmiyor";
+            throw new Error("Gemini boş yanıt verdi (sebep: " + reason + ").");
+          }
+          const clean = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
+          try { return JSON.parse(clean); } catch (e) { throw new Error("Gemini'nin yanıtı okunamadı. Tekrar dene."); }
+        }
+        let msg = "";
+        try { const j = await res.json(); msg = (j.error && j.error.message) || ""; } catch (e) {}
+        lastErr = { status: res.status, msg };
+        if (res.status === 404) continue; // model adı yoksa diğerini dene
+        break;
       }
-    });
+      throw new Error(explainError(lastErr));
+    }
+
+    function explainError(err) {
+      if (!err) return "Bilinmeyen bir hata oluştu.";
+      const m = (err.msg || "").toLowerCase();
+      if (err.status === 400 && (m.includes("api key") || m.includes("api_key"))) return "API anahtarı geçersiz. Anahtarı kontrol et.";
+      if (err.status === 403) return "API anahtarının bu işleme izni yok veya anahtar geçersiz.";
+      if (err.status === 429) return "Gemini ücretsiz kullanım sınırına ulaşıldı. Biraz bekleyip tekrar dene.";
+      if (err.status >= 500) return "Gemini şu an yoğun. Biraz sonra tekrar dene.";
+      if (m.includes("video") || m.includes("youtube")) return "Bu video işlenemedi. Herkese açık olduğundan emin ol.";
+      return "Gemini hatası (" + err.status + "): " + (err.msg || "bilinmiyor");
+    }
+
+    // ---- Ana akış ----
+    async function handleAnalyze() {
+      if (busy) return;
+      const apiKey = apiKeyInput.value.trim();
+      let parts;
+
+      if (activeTab === "yt") {
+        const id = extractYouTubeId(ytInput.value.trim());
+        if (!id) return showToast("Geçerli bir YouTube linki gir.");
+        if (!apiKey) return needKey();
+        parts = [{ fileData: { fileUri: "https://www.youtube.com/watch?v=" + id } }, { text: buildPrompt("video") }];
+      } else if (activeTab === "audio") {
+        if (!uploadedAudioFile) return showToast("Önce bir ses dosyası seç.");
+        if (!apiKey) return needKey();
+      } else {
+        const t = textInput.value.trim();
+        if (t.length < 80) return showToast("Biraz daha uzun bir metin yapıştır (en az birkaç cümle).");
+        if (!apiKey) return needKey();
+        parts = [{ text: buildPrompt("text") + "\n\nMETİN:\n" + t.slice(0, 400000) }];
+      }
+
+      busy = true;
+      analyzeBtn.disabled = true;
+      analyzeBtn.textContent = "Çalışıyor...";
+      resetSteps();
+      setStep(0);
+      let stage = 0;
+      try {
+        if (activeTab === "audio") {
+          const b64 = await fileToBase64(uploadedAudioFile);
+          parts = [{ inlineData: { mimeType: uploadedAudioFile.type || "audio/mpeg", data: b64 } }, { text: buildPrompt("audio") }];
+        }
+        stage = 1; setStep(1);
+        const note = await callGemini(parts, apiKey);
+        stage = 2; setStep(2);
+        if (!note || !Array.isArray(note.bullets) || !note.bullets.length) throw new Error("Gemini not çıkaramadı. Farklı bir kaynak dene.");
+        renderNotebook(note, false);
+        finishSteps();
+        showToast("Defter notu hazır!");
+      } catch (err) {
+        setStep(stage, err.message || "Hata oluştu.");
+        showToast(err.message || "Hata oluştu.", 5000);
+      } finally {
+        busy = false;
+        analyzeBtn.disabled = false;
+        analyzeBtn.textContent = "Dinle & Not Çıkar";
+      }
+    }
+
+    function needKey() {
+      showToast("Gerçek not için Gemini API anahtarı gerekli. Ücretsiz alabilirsin (kutudaki linke bak).", 4500);
+      apiKeyInput.focus();
+    }
+
+    analyzeBtn.addEventListener("click", handleAnalyze);
+
+    // ---- Güvenli metin biçimlendirme ----
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+    function fmt(s) {
+      return esc(s)
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/(^|[\s(—-])\*([^*\n]+?)\*(?=[\s.,;:!?)]|$)/g, "$1<em>$2</em>");
+    }
+    function plain(s) { return String(s || "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/\*([^*\n]+?)\*/g, "$1"); }
+
+    function renderNotebook(note, isSample) {
+      currentNote = note;
+      const list = (arr) => (arr || []).map((b) => `<li>${fmt(b)}</li>`).join("");
+      notebookPaper.innerHTML = `
+        ${isSample ? '<div class="sample-banner">ÖRNEK NOT — hazır içeriktir, yapay zekâ analizi değildir.</div>' : ""}
+        <div class="paper-header">
+          <div class="paper-meta">${esc(note.tag || "Defter Notu")}</div>
+          <div class="paper-title">${esc(note.title || "Başlıksız Not")}</div>
+        </div>
+        <div class="note-section"><h3>Konu Çerçevesi</h3><p>${fmt(note.overview)}</p></div>
+        <div class="note-section"><h3>Deftere Yazılacak Maddeler</h3><ul>${list(note.bullets)}</ul></div>
+        ${note.questions && note.questions.length ? `<div class="note-section"><h3>Kendini Test Et</h3><ol>${list(note.questions)}</ol></div>` : ""}
+        ${note.warning ? `<div class="note-section"><h3>Dikkat / Tekrar Notu</h3><div class="callout">${fmt(note.warning)}</div></div>` : ""}
+      `;
+      if (window.innerWidth <= 900) notebookPaper.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
 
     document.querySelectorAll(".chip").forEach((chip) => {
       chip.addEventListener("click", () => {
-        const key = chip.getAttribute("data-sample");
-        uploadedAudioFile = null;
-        ytInput.value = "";
-        dropzone.innerHTML = `İstersen doğrudan <strong>.mp3 / .wav / .m4a</strong> ses dosyasını buraya bırak veya seç`;
-        handleAnalyze(key);
+        const base = JSON.parse(JSON.stringify(SAMPLE_NOTES[chip.dataset.sample]));
+        if (detailLevel.value === "concise") { base.bullets = base.bullets.slice(0, 2); base.questions = base.questions.slice(0, 1); }
+        statusBox.classList.remove("active");
+        renderNotebook(base, true);
       });
     });
 
-    copyBtn.addEventListener("click", async () => {
-      const text = getPlainTextNote();
+    // ---- Dışa aktarma ----
+    function getPlainText() {
+      if (!currentNote) return "";
+      const n = currentNote;
+      const lines = [plain(n.title).toUpperCase(), "", "Konu Çerçevesi:", plain(n.overview), "", "Deftere Yazılacak Maddeler:",
+        ...(n.bullets || []).map((b, i) => `${i + 1}. ${plain(b)}`)];
+      if (n.questions && n.questions.length) lines.push("", "Kendini Test Et:", ...n.questions.map((q, i) => `${i + 1}. ${plain(q)}`));
+      if (n.warning) lines.push("", "Dikkat / Tekrar Notu:", plain(n.warning));
+      return lines.join("\n");
+    }
+    function getMarkdown() {
+      if (!currentNote) return "";
+      const n = currentNote;
+      const lines = [`# ${n.title}`, "", `**Konu:** ${n.tag || "Not"}`, "", "## Konu Çerçevesi", n.overview || "", "", "## Deftere Yazılacak Maddeler",
+        ...(n.bullets || []).map((b) => `- ${b}`)];
+      if (n.questions && n.questions.length) lines.push("", "## Kendini Test Et", ...n.questions.map((q, i) => `${i + 1}. ${q}`));
+      if (n.warning) lines.push("", "## Dikkat / Tekrar Notu", `> ${n.warning}`);
+      return lines.join("\n");
+    }
+    async function copyText(text, okMsg) {
       if (!text) return showToast("Kopyalanacak not yok.");
-      await navigator.clipboard.writeText(text);
-      showToast("Defter metni kopyalandı!");
-    });
+      try { await navigator.clipboard.writeText(text); showToast(okMsg); }
+      catch (e) {
+        const ta = document.createElement("textarea");
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); showToast(okMsg); } catch (e2) { showToast("Kopyalanamadı."); }
+        ta.remove();
+      }
+    }
+    $("copyBtn").addEventListener("click", () => copyText(getPlainText(), "Defter metni kopyalandı!"));
+    $("mdBtn").addEventListener("click", () => copyText(getMarkdown(), "Markdown kopyalandı!"));
+    $("printBtn").addEventListener("click", () => { if (!currentNote) return showToast("Önce bir not oluştur."); window.print(); });
 
-    mdBtn.addEventListener("click", async () => {
-      const md = getMarkdownNote();
-      if (!md) return showToast("Kopyalanacak not yok.");
-      await navigator.clipboard.writeText(md);
-      showToast("Markdown notu kopyalandı!");
-    });
-
-    printBtn.addEventListener("click", () => {
-      if (!currentNoteData) return showToast("Önce bir not oluştur.");
-      window.print();
-    });
+    loadKey();
   </script>
 </body>
 </html>
